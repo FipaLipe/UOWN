@@ -35,6 +35,7 @@ game_over = False
 
 mira_img = pygame.image.load("sprites/mira.png").convert_alpha()
 duracao_tiro = 0
+duracao_hit = 0
 
 bg_img = pygame.image.load("sprites/bg_01.png")
 
@@ -68,7 +69,12 @@ fahhhhhhhhhhhhhh_fx = pygame.mixer.Sound("sounds/fahhhhhhhhhhhhhh.mp3")
 explosion_fx = pygame.mixer.Sound("sounds/explosion.wav")
 uh_fx = pygame.mixer.Sound("sounds/uh.mp3")
 
+quebrado_1 = pygame.image.load("sprites/quebrado_1.png")
+quebrado_2 = pygame.image.load("sprites/quebrado_2.png")
+
 canvas = pygame.Surface((width, height))
+quebrado = pygame.Surface((width, height))
+quebrado.set_alpha(128)
 ui = pygame.Surface((width * scale_factor, height * scale_factor))
 
 mouse_pos = (width / 2, height / 2)
@@ -184,9 +190,9 @@ while running:
         obstaculos.append([
             random.randint(40, width-40),
             random.randint(40, height-40),
-            random.randint(100, 200),
+            random.randint(200, 300),
             random.randint(0, 2),
-            random.randint(10, 40),
+            random.randint(30, 40),
             random.randint(0, 360),
         ])
         tempo_spawn = random.randint(tempo_spawn_max-50, tempo_spawn_max+50)
@@ -225,11 +231,12 @@ while running:
         obstaculos[i][1] += (obs[1]-(height/2)) * 0.0002
         obstaculos[i][2] -= 0.6
 
-        if obstaculos[i][2] <= 0:
+        if obstaculos[i][2] <= 5:
             obs_to_remove.append(obs)
             if not game_over:
                 vidas -= 1
                 hit = True
+                duracao_hit = 10
                 uh_fx.play()
                 if vidas <= 0:
                     game_over = True
@@ -274,12 +281,24 @@ while running:
     for star in stars_to_remove:
         stars.remove(star)
 
+    quebrado_rect = quebrado_1.get_rect()
+    quebrado_rect.center = (width/2, height/2)
+
+    quebrado.fill((0, 0, 0, 0))
+
+    if vidas == 2:
+        quebrado.blit(quebrado_1, quebrado_rect, )
+    elif vidas == 1:
+        quebrado.blit(quebrado_2, quebrado_rect)
+
+    canvas.blit(quebrado, (0, 0))
+
     # Upscale to window size (e.g., 1280x720)
     scaled_surface = pygame.transform.scale(canvas, (1280, 720))
 
     ui.blit(scaled_surface, (0, 0))
 
-    if hit:
+    if duracao_hit > 0 and duracao_hit % 2 == 0:
         ui.fill((250, 20, 20))
 
     if game_over:
@@ -364,12 +383,17 @@ while running:
 
     # flip() the display to put your work on screen
 
-    if duracao_tiro >= 0:
+    if duracao_tiro > 0:
         off_x = random.randint(-duracao_tiro, duracao_tiro)
         off_y = random.randint(-duracao_tiro, duracao_tiro)
+    elif duracao_hit > 0:
+        off_x = random.randint(-duracao_hit, duracao_hit)
+        off_y = random.randint(-duracao_hit, duracao_hit)
     else:
         off_x = 0
         off_y = 0
+
+    duracao_hit = max(duracao_hit - 1, 0)
 
     screen.blit(ui, (off_x, off_y))
     pygame.display.flip()
